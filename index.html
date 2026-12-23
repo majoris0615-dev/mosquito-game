@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>모기의 하루</title>
+<meta name="claude:search" content="A 3D casual browser game in Korean where you fly as a mosquito around a Korean office with cubicle partitions, bite nine workers and make the company's daily sales fall to zero. Move with a fixed on-screen joystick, hold one button to drink, and let go before the hand comes down. Bright Korean office with webtoon-style workers, dual monitors and a sales whiteboard. Also called a mosquito simulator or stealth timing game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<style>
+:root{color-scheme:light;--ink:#2a1d1a;--paper:#fff8e8;--red:#e2492f;--teal:#1f6a66}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#f4c98a;color:var(--ink);font:18px/1.45 Jua,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+[hidden]{display:none!important}
+#hud{position:fixed;inset:0;pointer-events:none}
+#dark{position:absolute;inset:0;background:radial-gradient(circle,transparent 30%,#1a0713 115%);opacity:0}
+#top{position:absolute;top:12px;left:12px;right:12px;display:grid;gap:8px;max-width:440px;margin:auto}
+.bar{display:grid;grid-template-columns:3.2em 1fr 5em;align-items:center;gap:8px;background:var(--paper);border-radius:14px;padding:5px 12px;font-size:17px}
+.bar i{display:block;height:14px;border-radius:7px;background:#e6d6b8;overflow:hidden}
+.bar b{display:block;height:100%;width:100%;border-radius:7px;background:var(--teal);transform-origin:left}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+#blood b{background:var(--red)}#blood.low{background:#ffd0c4}
+#say{position:absolute;left:0;top:0;background:var(--paper);border-radius:14px;padding:5px 12px;font-size:16px;white-space:nowrap;text-align:center}
+#say i{display:block;height:6px;border-radius:3px;margin-top:3px;background:var(--red);transform-origin:left}
+#msg{position:absolute;left:12px;right:12px;bottom:205px;text-align:center;font-size:25px;word-break:keep-all;line-height:1.25;color:#fff;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;opacity:0;transition:opacity .2s}
+#msg.on{opacity:1}#msg small{display:block;font-size:34px;color:#ffd84d}
+#joy{position:absolute;left:26px;bottom:40px;width:132px;height:132px;border-radius:50%;background:#fff8e866;border:4px solid #fff8e8cc}
+#joy i{position:absolute;left:34px;top:34px;width:56px;height:56px;border-radius:50%;background:var(--paper);box-shadow:0 3px 0 #0003}
+#bite{position:absolute;right:26px;bottom:46px;width:120px;height:120px;border-radius:50%;border:0;background:#8c7f78;color:#fff;font:24px/1.15 Jua,sans-serif;box-shadow:0 7px 0 #0004;pointer-events:auto;touch-action:none}
+#bite.on{background:var(--red)}#bite.hold{transform:translateY(5px);box-shadow:0 2px 0 #0004}#bite.now{background:#ffd84d;color:var(--ink);font-size:36px}
+#mute{position:absolute;right:12px;top:104px;min-width:64px;height:44px;border:0;border-radius:14px;background:var(--paper);color:var(--ink);font:16px Jua,sans-serif;pointer-events:auto}
+.card{position:fixed;inset:auto 0 0;margin:auto;max-width:480px;background:var(--paper);border-radius:28px 28px 0 0;padding:24px 24px 28px;max-height:88%;overflow:auto}
+h1,h2{margin:0 0 6px;font-weight:400;line-height:1.05;font-size:46px;color:var(--red)}h2{font-size:38px}
+p{margin:0 0 14px}ul{margin:0 0 18px;padding:0;list-style:none;display:grid;gap:7px}li{display:grid;grid-template-columns:5.2em 1fr;gap:8px}li b{font-weight:400;color:var(--teal)}
+.card button{width:100%;min-height:58px;border:0;border-radius:18px;background:var(--red);color:#fff;font:25px Jua,sans-serif;box-shadow:0 5px 0 #a92f1a}
+button:focus-visible{outline:4px solid var(--teal);outline-offset:3px}
+@media(max-height:520px){.card{border-radius:28px;bottom:10px;max-width:640px;padding:16px 22px}#top{grid-template-columns:1fr 1fr;max-width:640px}#joy{bottom:20px}#bite{bottom:24px}#mute{top:62px}#msg{left:180px;right:180px;bottom:16px;font-size:22px}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud" hidden>
+  <div id="dark"></div>
+  <div id="top">
+    <div class="bar" id="sales"><span>매출</span><i><b></b></i><span></span></div>
+    <div class="bar" id="blood"><span>배</span><i><b></b></i><span></span></div>
+  </div>
+  <div id="say"><span></span><i></i></div>
+  <div id="msg" role="status"></div>
+  <button id="mute">소리 끔</button>
+  <div id="joy"><i></i></div>
+  <button id="bite">물기</button>
+</div>
+<div class="card" id="start">
+  <h1>모기의 하루</h1>
+  <p>직원을 물어 사고를 치게 만들고, 오늘 매출을 0으로 떨어뜨리세요.</p>
+  <ul>
+    <li><b>왼쪽 스틱</b><span>날아다니기. 높이는 알아서 맞춰져요</span></li>
+    <li><b>물기 버튼</b><span>빨간 고리가 뜨면 누르고 있기</span></li>
+    <li><b>손 그림자</b><span>화면이 어두워지면 바로 떼기</span></li>
+    <li><b>배</b><span>계속 줄어요. 0이 되면 굶어 죽어요</span></li>
+    <li><b>옮겨 다니기</b><span>한 번 물린 직원은 한동안 예민해요</span></li>
+  </ul>
+  <button id="go">날아가기</button>
+</div>
+<div class="card" id="end" hidden>
+  <h2></h2><p></p>
+  <ul><li><b>남은 매출</b><span id="r1"></span></li><li><b>문 횟수</b><span id="r2"></span></li><li><b>최고 한 방</b><span id="r3"></span></li><li><b>버틴 시간</b><span id="r4"></span></li></ul>
+  <button id="again">다시 하기</button>
+</div>
+<div class="card" id="fail" hidden><h2>화면을 못 열었어요</h2><p>이 브라우저에서 3D를 쓸 수 없습니다. 크롬이나 사파리에서 다시 열어 주세요.</p></div>
+<script type="module" src="./game.js"></script>
+</body>
+</html>
